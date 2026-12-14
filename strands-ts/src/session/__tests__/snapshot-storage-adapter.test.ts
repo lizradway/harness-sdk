@@ -91,6 +91,43 @@ describe('SnapshotStorageAdapter', () => {
 
       expect(result).toBeNull()
     })
+
+    // A session directory written by strands-py loads here, so a session is portable between the
+    // two (https://github.com/strands-agents/harness-sdk/issues/6804).
+    it('loads the snake_case snapshot strands-py writes', async () => {
+      const location = createLocation()
+      const writtenByPython = {
+        scope: 'agent',
+        schema_version: '1.0',
+        created_at: '2026-11-11T12:00:00.000Z',
+        data: { messages: [], system_prompt: 'From Python', model_state: { responseId: 'resp-1' } },
+        app_data: { k: 1 },
+      }
+      await backend.write(
+        `session/test-session/scopes/agent/${SCOPE_ID}/snapshots/snapshot_latest.json`,
+        new TextEncoder().encode(JSON.stringify(writtenByPython))
+      )
+
+      const loaded = await adapter.loadSnapshot({ location })
+
+      // Python's own spellings stay put; loadSnapshot reads the ones added beside them.
+      expect(loaded).toEqual({
+        scope: 'agent',
+        schemaVersion: '1.0',
+        schema_version: '1.0',
+        createdAt: '2026-11-11T12:00:00.000Z',
+        created_at: '2026-11-11T12:00:00.000Z',
+        data: {
+          messages: [],
+          system_prompt: 'From Python',
+          systemPrompt: 'From Python',
+          model_state: { responseId: 'resp-1' },
+          modelState: { responseId: 'resp-1' },
+        },
+        appData: { k: 1 },
+        app_data: { k: 1 },
+      })
+    })
   })
 
   describe('listSnapshotIds', () => {
