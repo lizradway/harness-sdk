@@ -1,6 +1,9 @@
 //! The context manager on a real agent: storage, the token-usage middleware and server-side
 //! summaries.
 
+// The context manager takes over from the conversation managers, so these cases name both.
+#![allow(deprecated)]
+
 use super::*;
 use crate::Agent;
 use crate::context_manager::{OffloadConditions, OffloadTarget, SummarizeConfig};

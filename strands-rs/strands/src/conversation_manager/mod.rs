@@ -1,5 +1,9 @@
 //! Conversation history management.
 //!
+//! Deprecated: conversation managers are removed in v2.0.0. Use
+//! [`AgentConfig::context_manager`](crate::AgentConfig::context_manager) instead; see
+//! [the migration guide](https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api).
+//!
 //! A [`ConversationManager`] keeps the history within the model's context window. When the model
 //! reports a [`ContextWindowOverflowError`], the agent calls [`ConversationManager::reduce`] with
 //! the error and retries the call if the history was reduced; when the error persists it leaves
@@ -10,6 +14,7 @@
 //! [`SummarizingConversationManager`] and [`NullConversationManager`].
 //!
 //! ```
+//! # #![allow(deprecated)]
 //! use strands::Agent;
 //! use strands::conversation_manager::{SlidingWindowConversationManager, SlidingWindowConversationManagerConfig};
 //! use strands::testing::MockModel;
@@ -26,6 +31,9 @@
 //! # let _ = agent;
 //! # Ok::<(), strands::Error>(())
 //! ```
+
+// The whole module is the deprecated surface; its own items name each other freely.
+#![allow(deprecated)]
 
 pub(crate) mod compression;
 mod null_conversation_manager;
@@ -145,6 +153,11 @@ impl ProactiveCompression {
 
 /// A conversation history strategy (`ConversationManager`).
 ///
+/// Deprecated: removed in v2.0.0. Implement a
+/// [`ContextStrategy`](crate::context_manager::ContextStrategy) and pass it through
+/// [`AgentConfig::context_manager`](crate::AgentConfig::context_manager) instead; see
+/// [the migration guide](https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api).
+///
 /// The agent registers it as a plugin: on a context-window overflow it calls
 /// [`reduce`](Self::reduce) with the error and retries when it returns `true`; before a model
 /// call it calls `reduce` without an error when [`compression_threshold`](Self::compression_threshold)
@@ -152,6 +165,7 @@ impl ProactiveCompression {
 /// hooks the strategy needs.
 ///
 /// ```
+/// # #![allow(deprecated)]
 /// use strands::async_trait;
 /// use strands::conversation_manager::{ConversationManager, ConversationManagerReduceOptions};
 ///
@@ -174,6 +188,9 @@ impl ProactiveCompression {
 ///     }
 /// }
 /// ```
+#[deprecated(
+    note = "ConversationManager is removed in v2.0.0. Implement a ContextStrategy and pass it through AgentConfig::context_manager instead. See the migration guide: https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api"
+)]
 #[async_trait]
 pub trait ConversationManager: Send + Sync + 'static {
     /// A stable identifier, also the plugin name.

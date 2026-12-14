@@ -16,6 +16,7 @@
     clippy::print_stdout,
     reason = "live tests report failures by panicking and print skips"
 )]
+#![allow(deprecated, reason = "covers the deprecated conversation managers until v2.0.0")]
 
 use aws_config::BehaviorVersion;
 use aws_credential_types::provider::ProvideCredentials;

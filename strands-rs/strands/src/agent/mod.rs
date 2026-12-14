@@ -164,6 +164,8 @@ mod tool_caller;
 mod tool_pipeline;
 
 pub use agent::Agent;
+#[cfg(test)]
+pub(crate) use agent::CONVERSATION_MANAGER_DEPRECATION;
 pub(crate) use agent::resolve_plain_model;
 pub use agent_as_tool::{AgentAsTool, AgentAsToolOptions, DELEGATION_DESCRIPTION_SUFFIX};
 pub(crate) use agent_as_tool::{AgentToolStreamer, Resume, merge_events_first};

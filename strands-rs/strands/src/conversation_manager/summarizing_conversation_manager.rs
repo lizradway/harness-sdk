@@ -52,6 +52,16 @@ impl fmt::Debug for SummarizingConversationManagerConfig {
 
 /// Summarizes the oldest messages when the context overflows (`SummarizingConversationManager`),
 /// replacing them with one user message that holds the summary.
+///
+/// Deprecated: removed in v2.0.0. Set
+/// [`AgentConfig::context_manager`](crate::AgentConfig::context_manager) to
+/// [`ContextManagerStrategy::Auto`](crate::context_manager::ContextManagerStrategy::Auto), or a
+/// [`ContextManager`](crate::context_manager::ContextManager) built from
+/// [`Offload::summarize`](crate::context_manager::Offload::summarize) strategies; see
+/// [the migration guide](https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api).
+#[deprecated(
+    note = "SummarizingConversationManager is removed in v2.0.0. Set AgentConfig::context_manager to ContextManagerStrategy::Auto, or a ContextManager built from Offload::summarize strategies. See the migration guide: https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api"
+)]
 pub struct SummarizingConversationManager {
     model: Option<Arc<dyn Model>>,
     summary_ratio: f64,

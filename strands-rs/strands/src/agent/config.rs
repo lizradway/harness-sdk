@@ -11,6 +11,7 @@ use super::invocation_state::InvocationState;
 use crate::background_tasks::BackgroundTasksConfig;
 use crate::cancel::CancelSignal;
 use crate::context_manager::ContextManagerStrategy;
+#[allow(deprecated, reason = "the deprecated conversation_manager field's type")]
 use crate::conversation_manager::ConversationManager;
 use crate::interventions::InterventionHandler;
 use crate::memory::MemoryManagerSource;
@@ -181,6 +182,13 @@ pub struct AgentConfig {
     /// [`NullConversationManager`](crate::conversation_manager::NullConversationManager) and
     /// rejects one. The builder's `conversation_manager(..)` takes a manager by value or as an
     /// `Arc`.
+    ///
+    /// Deprecated: removed in v2.0.0. Use [`context_manager`](Self::context_manager) instead; see
+    /// [the migration guide](https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api).
+    #[deprecated(
+        note = "AgentConfig::conversation_manager is removed in v2.0.0. Use AgentConfig::context_manager instead. See the migration guide: https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api"
+    )]
+    #[allow(deprecated, reason = "the deprecated field's own type")]
     #[builder(with = |manager: impl ConversationManager| Arc::new(manager) as Arc<dyn ConversationManager>)]
     pub conversation_manager: Option<Arc<dyn ConversationManager>>,
     /// Strategy-driven context management: a preset, a

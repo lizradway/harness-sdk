@@ -25,12 +25,14 @@ use crate::background_tasks::{BackgroundTasks, BackgroundTasksPlugin};
 use crate::cancel::{CancelHandle, CancelSignal};
 use crate::context_manager::modes::agentic::AgenticContext;
 use crate::context_manager::{ContextManager, ContextManagerStrategy};
+#[allow(deprecated, reason = "the agent resolves and registers a conversation manager until v2.0.0")]
 use crate::conversation_manager::{
     ConversationManager, ConversationManagerPlugin, NullConversationManager, SlidingWindowConversationManager,
 };
 use crate::error::{Error, Result};
 use crate::hooks::{HookCallbackOptions, HookCleanup, HookEvent, IntoAsyncHook, IntoHookImpl, IntoSyncHook};
 use crate::interventions::InterventionRegistry;
+use crate::logging::warn_once;
 use crate::memory::{MemoryManager, MemoryManagerSource};
 use crate::middleware::{Middleware, MiddlewareCleanup, MiddlewareStage};
 use crate::models::Model;
@@ -126,6 +128,7 @@ pub struct Agent {
     pub(crate) retry_sleeper: SleeperSlot,
     pub(crate) mcp: McpTools,
     #[allow(dead_code, reason = "tests check which manager the agent resolved")]
+    #[allow(deprecated, reason = "the agent resolves one until v2.0.0")]
     pub(crate) conversation_manager: Arc<dyn ConversationManager>,
     pub(crate) background_tasks: Option<Arc<BackgroundTasks>>,
     pub(crate) model_router: Option<RouterAttachment>,
@@ -135,13 +138,21 @@ pub struct Agent {
 
 const STATEFUL_MANAGER_ERROR: &str = "contextManager and conversationManager cannot be used with a stateful model. The model manages conversation state server-side.";
 
+/// Warned once per process, as in TypeScript and Python. Only an explicitly supplied manager
+/// warns: the resolved default would otherwise tell callers who configured nothing to migrate.
+pub(crate) const CONVERSATION_MANAGER_DEPRECATION: &str = "the conversationManager parameter is deprecated and is removed in v2.0.0 | use contextManager instead, see https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api";
+
 /// The conversation manager the agent uses: none for a stateful model, the configured one, or a
 /// 40-message sliding window.
+#[allow(deprecated, reason = "resolves the deprecated managers until v2.0.0")]
 fn resolve_conversation_manager(
     model: &Arc<dyn Model>,
     configured: Option<Arc<dyn ConversationManager>>,
     context_manager: Option<&ContextManagerStrategy>,
 ) -> Arc<dyn ConversationManager> {
+    if configured.is_some() {
+        warn_once(CONVERSATION_MANAGER_DEPRECATION);
+    }
     if model.stateful() {
         return Arc::new(NullConversationManager::new());
     }
@@ -162,6 +173,7 @@ fn resolve_conversation_manager(
 /// The plugins the agent registers itself, around the user's.
 struct BuiltInPlugins {
     model_router: bool,
+    #[allow(deprecated, reason = "the agent registers one until v2.0.0")]
     conversation_manager: Arc<dyn ConversationManager>,
     retry_strategies: Vec<Arc<dyn Plugin>>,
     user_plugins: Vec<Arc<dyn Plugin>>,
@@ -287,6 +299,7 @@ impl Agent {
     ///
     /// A tool name that is invalid or registered twice, a Bedrock model id without the `bedrock`
     /// feature, or a structured output schema that does not compile when first used.
+    #[allow(deprecated, reason = "reads the deprecated conversation_manager config until v2.0.0")]
     pub fn new(mut config: AgentConfig) -> Result<Self> {
         let (model, model_router) = match config.model.take() {
             Some(ModelSource::Router(router)) => (router.default_model(), Some(router)),
@@ -332,6 +345,7 @@ impl Agent {
         Self::assemble_with(model, aux_model, config, None, None)
     }
 
+    #[allow(deprecated, reason = "reads the deprecated conversation_manager config until v2.0.0")]
     fn assemble_with(
         model: Arc<dyn Model>,
         aux_model: Option<Arc<dyn Model>>,

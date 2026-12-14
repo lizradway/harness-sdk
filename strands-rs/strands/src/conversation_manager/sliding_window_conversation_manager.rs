@@ -53,6 +53,17 @@ struct Inner {
 /// it trims history to the window, and on a context-window overflow it truncates the oldest large
 /// tool result or trims the oldest messages. Trimming never starts history on a tool result or
 /// separates a tool use from its result.
+///
+/// Deprecated: removed in v2.0.0. Set
+/// [`AgentConfig::context_manager`](crate::AgentConfig::context_manager) to a
+/// [`ContextManagerConfig`](crate::context_manager::ContextManagerConfig) carrying the
+/// [`OverflowProtection`](crate::context_manager::StrategyPresetName::OverflowProtection) preset,
+/// or a [`ContextManager`](crate::context_manager::ContextManager) built from
+/// [`Offload::drop`](crate::context_manager::Offload::drop) strategies; see
+/// [the migration guide](https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api).
+#[deprecated(
+    note = "SlidingWindowConversationManager is removed in v2.0.0. Set AgentConfig::context_manager to a ContextManagerConfig carrying the OverflowProtection preset, or a ContextManager built from Offload::drop strategies. See the migration guide: https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api"
+)]
 #[derive(Clone)]
 pub struct SlidingWindowConversationManager {
     inner: Arc<Inner>,

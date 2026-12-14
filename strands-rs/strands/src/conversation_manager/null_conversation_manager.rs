@@ -8,6 +8,15 @@ use crate::error::Result;
 /// Leaves the history alone (`NullConversationManager`): `reduce` always returns `false`, so a
 /// context-window overflow leaves the agent loop. Stateful models use it, since the provider
 /// keeps the history.
+///
+/// Deprecated: removed in v2.0.0. Set
+/// [`AgentConfig::context_manager`](crate::AgentConfig::context_manager) to
+/// [`ContextManagerStrategy::Disabled`](crate::context_manager::ContextManagerStrategy::Disabled)
+/// instead; see
+/// [the migration guide](https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api).
+#[deprecated(
+    note = "NullConversationManager is removed in v2.0.0. Set AgentConfig::context_manager to ContextManagerStrategy::Disabled instead. See the migration guide: https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api"
+)]
 #[derive(Debug, Clone, Copy, Default)]
 #[non_exhaustive]
 pub struct NullConversationManager;

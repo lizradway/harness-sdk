@@ -203,6 +203,7 @@ pub use agent::{
 pub use async_trait::async_trait;
 pub use background_tasks::BackgroundTasksConfig;
 pub use cancel::{CancelHandle, CancelOptions, CancelSignal};
+#[allow(deprecated, reason = "re-exports of the deprecated conversation manager surface")]
 pub use conversation_manager::{
     ConversationManager, ConversationManagerReduceOptions, NullConversationManager, ProactiveCompression,
     SlidingWindowConversationManager, SlidingWindowConversationManagerConfig, SummarizingConversationManager,

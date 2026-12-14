@@ -8,6 +8,7 @@ use std::sync::Arc;
 use futures::future::BoxFuture;
 use strands::background_tasks::BackgroundTasksConfig;
 use strands::context_manager::ContextManagerStrategy;
+#[allow(deprecated, reason = "the deprecated conversation_manager option's type")]
 use strands::conversation_manager::ConversationManager;
 use strands::hooks::InitializedEvent;
 use strands::interventions::InterventionHandler;
@@ -342,6 +343,13 @@ pub struct HarnessAgentOptions {
     /// See [`AgentConfig::sort_tools`].
     pub sort_tools: Option<bool>,
     /// See [`AgentConfig::conversation_manager`].
+    ///
+    /// Deprecated: removed in v2.0.0. Use [`context_manager`](Self::context_manager) instead; see
+    /// [the migration guide](https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api).
+    #[deprecated(
+        note = "HarnessAgentOptions::conversation_manager is removed in v2.0.0. Use HarnessAgentOptions::context_manager instead. See the migration guide: https://strandsagents.com/docs/user-guide/sdk/context-management/#migrating-to-the-strategy-api"
+    )]
+    #[allow(deprecated, reason = "the deprecated field's own type")]
     pub conversation_manager: Option<Arc<dyn ConversationManager>>,
     /// See [`AgentConfig::trace_attributes`].
     pub trace_attributes: Option<BTreeMap<String, AttributeValue>>,
@@ -740,6 +748,7 @@ pub(crate) async fn assemble(options: HarnessAgentOptions, env: &Env) -> strands
     clippy::too_many_lines,
     reason = "one pass over the options, in the order they resolve"
 )]
+#[allow(deprecated, reason = "forwards the deprecated conversation_manager option until v2.0.0")]
 pub(crate) async fn assemble_with(
     options: HarnessAgentOptions,
     env: &Env,

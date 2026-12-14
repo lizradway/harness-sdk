@@ -8,6 +8,7 @@
     clippy::panic,
     reason = "test helpers report failures by panicking"
 )]
+#![allow(deprecated, reason = "covers the deprecated conversation managers until v2.0.0")]
 
 mod common;
 

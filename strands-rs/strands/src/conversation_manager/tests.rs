@@ -16,12 +16,15 @@ use super::sliding_window_conversation_manager::test_access::{
     find_oldest_message_with_tool_results, truncate_tool_results,
 };
 use super::*;
-use crate::agent::{Agent, AgentConfig, InvocationState, InvokeLimits};
+use crate::agent::{Agent, AgentConfig, CONVERSATION_MANAGER_DEPRECATION, InvocationState, InvokeLimits};
+use crate::context_manager::ContextManagerStrategy;
 use crate::hooks::{AfterModelCallEvent, BeforeModelCallEvent};
+use crate::logging::forget_warning;
 use crate::middleware::InvokeModelContext;
 use crate::models::BaseModelConfig;
 use crate::models::streaming::Usage;
 use crate::plugins::Plugin;
+use crate::test_support::capture_logs;
 use crate::testing::{MockModel, MockTurn, test_agent};
 use crate::types::{
     Citation, CitationGeneratedContent, CitationsBlock, ContentBlock, DocumentBlock, DocumentFormat, DocumentSource,
@@ -2155,4 +2158,61 @@ fn uses_the_caller_provided_conversation_manager() {
     })
     .unwrap();
     assert!(Arc::ptr_eq(&agent.conversation_manager, &manager));
+}
+
+// --- conversation manager deprecation -----------------------------------------------------------
+
+/// Builds an agent and returns what it logged.
+fn agent_logs(config: AgentConfig) -> String {
+    let (agent, logs) = capture_logs(|| {
+        forget_warning(CONVERSATION_MANAGER_DEPRECATION);
+        Agent::new(config)
+    });
+    agent.unwrap();
+    logs
+}
+
+#[test]
+fn warns_when_a_conversation_manager_is_supplied() {
+    let logs = agent_logs(AgentConfig {
+        model: Some(MockModel::new().into()),
+        conversation_manager: Some(Arc::new(window(20, true))),
+        printer: Some(false),
+        ..Default::default()
+    });
+    assert!(logs.contains("the conversationManager parameter is deprecated"), "{logs}");
+}
+
+#[test]
+fn stays_silent_for_the_internally_resolved_default() {
+    // The default manager is resolved for every agent, so warning here would hit users who
+    // configured nothing.
+    let logs = agent_logs(AgentConfig {
+        model: Some(MockModel::new().into()),
+        printer: Some(false),
+        ..Default::default()
+    });
+    assert!(!logs.contains("the conversationManager parameter is deprecated"), "{logs}");
+}
+
+#[test]
+fn stays_silent_when_a_context_manager_is_used_instead() {
+    let logs = agent_logs(AgentConfig {
+        model: Some(MockModel::new().into()),
+        context_manager: Some(ContextManagerStrategy::Auto),
+        printer: Some(false),
+        ..Default::default()
+    });
+    assert!(!logs.contains("the conversationManager parameter is deprecated"), "{logs}");
+}
+
+#[test]
+fn stays_silent_when_context_management_is_disabled() {
+    let logs = agent_logs(AgentConfig {
+        model: Some(MockModel::new().into()),
+        context_manager: Some(ContextManagerStrategy::Disabled),
+        printer: Some(false),
+        ..Default::default()
+    });
+    assert!(!logs.contains("the conversationManager parameter is deprecated"), "{logs}");
 }
