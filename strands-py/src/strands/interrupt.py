@@ -214,7 +214,9 @@ class _InterruptState:
         is migrated into the typed pending state.
         """
         activated = data["activated"]
-        context: dict[str, Any] = data["context"].copy()
+        # strands-ts and strands-rs omit context when it is empty, so every snapshot they write
+        # arrives without the key (https://github.com/strands-agents/harness-sdk/issues/6804).
+        context: dict[str, Any] = dict(data.get("context") or {})
         pending_tool_execution_data = data.get("pending_tool_execution")
         legacy_tool_use_message = context.pop("tool_use_message", None)
         legacy_tool_results = context.pop("tool_results", []) if legacy_tool_use_message is not None else []

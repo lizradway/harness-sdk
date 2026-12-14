@@ -58,6 +58,27 @@ def test_snapshot_to_dict_round_trip():
     assert Snapshot.from_dict(s.to_dict()) == s
 
 
+def test_snapshot_from_dict_reads_the_camel_case_envelope_the_other_sdks_write():
+    """A snapshot written by strands-ts or strands-rs loads here, so a session is portable.
+
+    See https://github.com/strands-agents/harness-sdk/issues/6804.
+    """
+    written_by_typescript = {
+        "scope": "agent",
+        "schemaVersion": "1.0",
+        "createdAt": "2026-11-11T12:00:00.000Z",
+        "data": {"messages": []},
+        "appData": {"k": 1},
+    }
+
+    snapshot = Snapshot.from_dict(written_by_typescript)
+
+    assert snapshot.scope == "agent"
+    assert snapshot.schema_version == SNAPSHOT_SCHEMA_VERSION
+    assert snapshot.created_at == "2026-11-11T12:00:00.000Z"
+    assert snapshot.app_data == {"k": 1}
+
+
 def test_resolve_snapshot_fields_invalid_include_raises():
     with pytest.raises(SnapshotException, match="Invalid snapshot field"):
         resolve_snapshot_fields(include=["not_a_field"])  # type: ignore[list-item]
@@ -478,6 +499,60 @@ def test_load_snapshot_restores_system_prompt_only():
     agent.load_snapshot(snap)
 
     assert agent.system_prompt == "restored prompt"
+
+
+def test_load_snapshot_restores_the_data_keys_the_other_sdks_write():
+    """A snapshot written by strands-ts restores here, so a session is portable.
+
+    strands-ts spells three data keys differently, writes no conversation_manager_state, and omits
+    interrupt context when it is empty. What a mid-interrupt snapshot still does not carry across
+    languages is in strands-py/docs/DIVERGENCES.md.
+    See https://github.com/strands-agents/harness-sdk/issues/6804.
+    """
+    written_by_typescript = {
+        "scope": "agent",
+        "schemaVersion": "1.0",
+        "createdAt": "2026-11-11T12:00:00.000Z",
+        "data": {
+            "messages": [{"role": "user", "content": [{"text": "Hello"}]}],
+            "state": {"key": "value"},
+            "interrupts": {"interrupts": {}, "activated": False},
+            "systemPrompt": "Restored system prompt",
+            "modelState": {"responseId": "resp-1"},
+        },
+        "appData": {},
+    }
+    agent = _make_agent()
+    agent._interrupt_state.activated = True
+
+    agent.load_snapshot(Snapshot.from_dict(written_by_typescript))
+
+    assert len(agent.messages) == 1
+    assert agent.messages[0]["content"][0]["text"] == "Hello"
+    assert agent.state.get() == {"key": "value"}
+    assert agent.system_prompt == "Restored system prompt"
+    assert agent._model_state == {"responseId": "resp-1"}
+    assert not agent._interrupt_state.activated
+
+
+def test_load_snapshot_skips_the_null_interrupt_state_the_other_sdks_write():
+    """strands-ts writes a null interrupts payload for an agent that has no interrupt state.
+
+    It is skipped rather than restored, matching what strands-ts itself does on load.
+    See https://github.com/strands-agents/harness-sdk/issues/6804.
+    """
+    written_by_typescript = {
+        "scope": "agent",
+        "schemaVersion": "1.0",
+        "data": {"messages": [], "interrupts": None},
+        "appData": {},
+    }
+    agent = _make_agent()
+    agent._interrupt_state.activated = True
+
+    agent.load_snapshot(Snapshot.from_dict(written_by_typescript))
+
+    assert agent._interrupt_state.activated
 
 
 def test_snapshot_json_string_round_trip():

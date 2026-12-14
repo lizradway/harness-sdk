@@ -45,6 +45,16 @@ BIDI_SNAPSHOT_PRESETS: dict[str, tuple[SnapshotField, ...]] = {
     "session": ("messages", "state"),
 }
 
+# The agent-scope ``data`` keys strands-ts and strands-rs spell differently, from their spelling to
+# this SDK's. The multiAgent scope is left out: its ``state`` payload is a different shape in each
+# SDK, so reading the id would only carry a snapshot past the id check into a payload this SDK
+# cannot restore. See strands-py/docs/DIVERGENCES.md.
+_CAMEL_DATA_KEYS: dict[str, str] = {
+    "systemPrompt": "system_prompt",
+    "modelState": "model_state",
+    "interrupts": "interrupt_state",
+}
+
 
 @dataclass
 class Snapshot:
@@ -86,17 +96,27 @@ class Snapshot:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> Snapshot:
-        """Reconstruct a Snapshot from a dict produced by to_dict().
+        """Reconstruct a Snapshot from a dict produced by to_dict() or by another Strands SDK.
+
+        strands-ts and strands-rs write a camelCase envelope and spell some ``data`` keys
+        differently, so a session directory either wrote would otherwise fail to load here
+        (https://github.com/strands-agents/harness-sdk/issues/6804). Keys are only ever added,
+        never removed, so a key this version does not recognize survives the read.
 
         Raises:
             SnapshotException: If schema_version is not "1.0".
         """
+        data = dict(d["data"])
+        for camel_key, key in _CAMEL_DATA_KEYS.items():
+            if camel_key in data and key not in data:
+                data[key] = data[camel_key]
+
         snapshot = cls(
             scope=d.get("scope", "agent"),
-            schema_version=d.get("schema_version", ""),
-            created_at=d["created_at"],
-            data=d["data"],
-            app_data=d.get("app_data", {}),
+            schema_version=d.get("schema_version", d.get("schemaVersion", "")),
+            created_at=d.get("created_at", d.get("createdAt", "")),
+            data=data,
+            app_data=d.get("app_data", d.get("appData", {})),
         )
         snapshot.validate()
         return snapshot
