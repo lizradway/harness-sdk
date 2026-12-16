@@ -781,7 +781,7 @@ def test_session_true_and_empty_config_use_the_default_dir(monkeypatch, tmp_path
     for session in (True, {}):
         agent = create_harness(session=session)
         assert isinstance(agent._session_manager, SnapshotSessionManager)
-        base_dir = agent._session_manager._storage._storage._base_dir
+        base_dir = agent._session_manager._storage.base_dir
         assert Path(base_dir).resolve() == (tmp_path / ".agent" / "sessions").resolve()
 
 
@@ -909,6 +909,29 @@ def test_session_persists_messages_before_invocation_finishes(tmp_path):
         agent("Remember the checkpoint")
 
 
+# https://github.com/strands-agents/harness-sdk/issues/6809
+def test_snapshot_lands_where_the_typescript_and_rust_harnesses_write_it(tmp_path):
+    """One session id addresses one path in all three harnesses, so a session moves between them."""
+    agent = create_harness(
+        session={"id": "shared", "dir": str(tmp_path)},
+        builtin_tools=[],
+        builtin_plugins=[],
+        context_manager=False,
+        memory=False,
+    )
+
+    def stop_before_the_model(event):
+        raise RuntimeError("Stop before calling the model")
+
+    agent.add_hook(stop_before_the_model, BeforeModelCallEvent)
+    with pytest.raises(RuntimeError, match="Stop before calling the model"):
+        agent("Remember the layout")
+
+    scope = tmp_path / "shared" / "scopes" / "agent" / agent.agent_id
+    assert (scope / "snapshots" / "snapshot_latest.json").is_file()
+    assert not (tmp_path / "session").exists()
+
+
 def test_session_id_sanitized(tmp_path):
     agent = create_harness(session={"id": "azrn:studio:us-west-2:session/abc", "dir": str(tmp_path)})
     assert agent._session_manager.session_id == "azrn-studio-us-west-2-session-abc"
@@ -939,10 +962,12 @@ def test_offloaded_tool_result_returned_in_full_on_retrieval(tmp_path):
     assert model.seen_tool_results[1] == _LARGE_RESULT
     assert agent.context_manager.archive_is_durable is True
     agent_scope = Path("scopes", "agent", agent.agent_id)
-    snapshot_path = tmp_path / "session" / "retrieval" / agent_scope / "snapshots" / "snapshot_latest.json"
+    snapshot_path = tmp_path / "retrieval" / agent_scope / "snapshots" / "snapshot_latest.json"
     snapshot = json.loads(snapshot_path.read_text())
     assert snapshot["data"]["archive"] == {"location": "external", "storage_type": "LocalFileStorage"}
-    assert (tmp_path / "context" / "retrieval" / agent_scope / "tooluse-0_0").is_file()
+    assert (tmp_path / "retrieval" / "context" / "retrieval" / agent_scope / "tooluse-0_0").is_file()
+    # Every folder under the session dir is read as a session, so the archive stays inside this one.
+    assert [path.name for path in tmp_path.iterdir()] == ["retrieval"]
 
 
 @pytest.mark.parametrize(

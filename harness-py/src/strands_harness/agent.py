@@ -483,13 +483,16 @@ def create_harness(
         elif session_option is not None:
             session_id = session_option.get("id")
             resolved_id = _sanitize_session_id(session_id) if session_id else uuid.uuid4().hex[:8]
-            session_storage = LocalFileStorage(session_option.get("dir") or defaults.DEFAULT_SESSION_DIR)
+            session_dir = session_option.get("dir") or defaults.DEFAULT_SESSION_DIR
+            # Pre-namespaced to the directory itself, so snapshots land at ``<dir>/<id>/scopes/`` the way
+            # the TypeScript and Rust harnesses write them rather than under an extra ``session/``.
+            session_storage = LocalFileStorage(session_dir).namespace("")
             session_manager = SnapshotSessionManager(resolved_id, storage=session_storage, save_latest_on="message")
             # The context manager's archive goes to files, not into the snapshot rewritten on every message.
-            # Sharing the session's root is safe because storage namespaces each subsystem (``session/``,
-            # ``context/``).
+            # It lives in the session's own folder because each folder under the session dir is read as a
+            # session.
             if agent_kwargs.get("storage") is None:
-                agent_kwargs["storage"] = session_storage
+                agent_kwargs["storage"] = LocalFileStorage(os.path.join(session_dir, resolved_id))
 
     # Assemble plugins before the collision check so plugin-vended tools are checked too; consumer
     # plugins stay first so the tail is the harness's own.
